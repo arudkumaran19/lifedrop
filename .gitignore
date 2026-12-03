@@ -8,11 +8,14 @@ node_modules/
 .env.development.local
 .env.test.local
 .env.production.local
+!.env.example
 
-# Build outputs
+# Build & Verification artifacts
 dist/
 **/dist/
 build/
+.impeccable/shots/
+.impeccable/hook.cache.json
 
 # Logs
 npm-debug.log*
