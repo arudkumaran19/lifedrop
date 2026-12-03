@@ -1,103 +1,113 @@
-const http = require('http');
 const express = require('express');
 const cors = require('cors');
-const cookieParser = require('cookie-parser');
 const dotenv = require('dotenv');
-const { Server } = require('socket.io');
-const connectDB = require('./config/db');
-const { initSocket } = require('./utils/socket');
 
-// Load environment variables
+// Load environment variables before importing security config
 dotenv.config();
 
-// Dynamic CORS checker for localhost & deployed origins (Netlify, Render, CLIENT_URL)
-const isAllowedOrigin = (origin) => {
-  if (!origin) return true;
-  if (process.env.CLIENT_URL && (origin === process.env.CLIENT_URL || origin === process.env.CLIENT_URL.replace(/\/$/, ''))) return true;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
-  if (/\.netlify\.app$/.test(origin)) return true;
-  if (/\.onrender\.com$/.test(origin)) return true;
-  return true; // Permit request for web client flexibility
-};
+const connectDB = require('./config/db');
+require('./config/security'); // Validates production JWT_SECRET configuration at boot
+const rateLimiter = require('./middleware/rateLimiter');
+const sanitizeInput = require('./middleware/sanitizeMiddleware');
 
-// Initialize Express app & HTTP Server
 const app = express();
-const server = http.createServer(app);
+app.disable('x-powered-by');
 
-// Initialize Socket.IO
-const io = new Server(server, {
-  cors: {
-    origin: (origin, callback) => {
-      if (isAllowedOrigin(origin)) {
-        callback(null, true);
-      } else {
-        callback(null, true);
-      }
-    },
-    credentials: true
-  }
+// Security Headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-XSS-Protection', '0');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  next();
 });
-initSocket(io);
 
-// Middleware
+// CORS Configuration
+const allowedOrigins = [process.env.FRONTEND_URL, process.env.CLIENT_URL]
+  .filter(Boolean)
+  .flatMap((entry) => entry.split(','))
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (isAllowedOrigin(origin)) {
-        callback(null, true);
-      } else {
-        callback(null, true);
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
       }
+      if (/^https?:\/\/localhost(:\d+)?$/.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
     },
     credentials: true
   })
 );
-app.use(express.json());
-app.use(cookieParser());
+
+app.use(express.json({ limit: '100kb' }));
+app.use(sanitizeInput);
 
 // Connect to Database
 connectDB();
 
-// Feature Routes
-const authRoutes = require('./routes/authRoutes');
-const profileRoutes = require('./routes/profileRoutes');
-const requestRoutes = require('./routes/requestRoutes');
-const notificationRoutes = require('./routes/notificationRoutes');
+// Domain Feature Routes
+const authRoutes = require('./features/auth/authRoutes');
+const adminRoutes = require('./features/admin/adminRoutes');
+const analyticsRoutes = require('./features/analytics/analyticsRoutes');
+const notificationRoutes = require('./features/notifications/notificationRoutes');
 const donorRoutes = require('./features/donor-registration/donorRoutes');
 const donorBrowseRoutes = require('./features/donor-browse/donorBrowseRoutes');
+const requestRoutes = require('./features/blood-request/requestRoutes');
+const activeRequestRoutes = require('./features/requests/activeRequestRoutes');
 
-// API Endpoints Mapping
+// Root & Health Endpoints
 app.get('/', (req, res) => {
-  res.status(200).json({ status: 'UP', message: 'LifeDrop Server is Live' });
+  res.status(200).json({
+    success: true,
+    service: 'LifeDrop API',
+    status: 'healthy',
+    database: global.isMongoConnected ? 'connected' : 'in-memory-mode'
+  });
 });
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
-    status: 'UP',
-    message: 'LifeDrop API is running smoothly',
+    success: true,
+    status: 'healthy',
+    database: global.isMongoConnected ? 'connected' : 'in-memory-mode',
     timestamp: new Date().toISOString()
   });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/profile', profileRoutes);
-app.use('/api/requests', requestRoutes);
+// Auth & Write Rate Limiters
+const authLimiter = rateLimiter({ max: 60, windowMs: 15 * 60 * 1000 });
+const writeLimiter = rateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
+
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/analytics', analyticsRoutes);
 app.use('/api/notifications', notificationRoutes);
+
+app.post('/api/donors', writeLimiter);
 app.use('/api/donors', donorRoutes);
 app.use('/api/donors', donorBrowseRoutes);
 
+app.post('/api/requests', writeLimiter);
+app.use('/api/requests', requestRoutes);
+app.use('/api/requests', activeRequestRoutes);
+
 // Global Error Handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
+  console.error('Unhandled Server Error:', err.message);
+  res.status(err.status || 500).json({
     success: false,
-    message: 'An unexpected server error occurred',
-    error: err.message
+    message: err.message === 'Origin not allowed by CORS' ? err.message : 'An unexpected server error occurred',
+    ...(process.env.NODE_ENV === 'development' ? { error: err.message } : {})
   });
 });
 
-// Start Server
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`[LifeDrop Server]: Running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode with Socket.IO`);
+app.listen(PORT, () => {
+  console.log(`[LifeDrop Server]: Running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
 });

@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const donorSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
     name: {
       type: String,
       required: [true, 'Name is required'],
@@ -31,5 +36,7 @@ const donorSchema = new mongoose.Schema(
     timestamps: true
   }
 );
+
+donorSchema.index({ bloodType: 1, district: 1 });
 
 module.exports = mongoose.model('Donor', donorSchema);

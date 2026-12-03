@@ -1,69 +1,113 @@
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const inMemoryStore = require('../config/inMemoryStore');
+const { verifyToken } = require('../config/security');
 
-const protect = async (req, res, next) => {
-  let token;
-
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.cookies && req.cookies.accessToken) {
-    token = req.cookies.accessToken;
-  }
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message: 'Not authorized, no token provided'
-    });
-  }
-
+/**
+ * Authenticate JWT and fetch live server-side user role & account status
+ * (OWASP compliant: does not rely solely on unvalidated payload claims)
+ */
+async function authenticate(req, res, next) {
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'lifedrop_jwt_access_secret_2026_super_secure');
-    const user = await User.findById(decoded.id);
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required. Please provide a valid Authorization token.'
+      });
+    }
+
+    const token = authHeader.split(' ')[1];
+    let decoded;
+    try {
+      decoded = verifyToken(token);
+    } catch (err) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired authentication token. Please sign in again.'
+      });
+    }
+
+    let user;
+    if (global.isMongoConnected) {
+      user = await User.findById(decoded.userId).select('-passwordHash');
+    } else {
+      user = inMemoryStore.getUserById(decoded.userId);
+    }
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Not authorized, user no longer exists'
+        message: 'Authenticated user account no longer exists.'
       });
     }
 
+    if (user.status && user.status !== 'Active') {
+      return res.status(403).json({
+        success: false,
+        message: `Your account has been ${user.status.toLowerCase()}. Please contact system administration.`
+      });
+    }
+
+    // Attach fresh user object to request
     req.user = user;
     next();
   } catch (error) {
-    console.error('JWT Auth Error:', error.message);
-    return res.status(401).json({
+    console.error('Authentication Error:', error);
+    return res.status(500).json({
       success: false,
-      message: 'Not authorized, token invalid or expired'
+      message: 'Server error during authentication processing'
     });
   }
-};
+}
 
-const requireBloodGroup = (req, res, next) => {
-  if (!req.user || !req.user.bloodGroup || req.user.bloodGroup.trim() === '') {
-    return res.status(403).json({
-      success: false,
-      code: 'BLOOD_GROUP_REQUIRED',
-      message: 'Blood group completion is required to access core features.'
-    });
-  }
-  next();
-};
-
-const requireRole = (...roles) => {
+/**
+ * Require specific roles for route access
+ */
+function requireRole(...allowedRoles) {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({
+    if (!req.user) {
+      return res.status(401).json({
         success: false,
-        message: `User role '${req.user ? req.user.role : 'none'}' is not authorized to access this resource`
+        message: 'Authentication required'
       });
     }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Access denied. Requires one of the following roles: ${allowedRoles.join(', ')}`
+      });
+    }
+
     next();
   };
-};
+}
+
+/**
+ * Check ownership of a resource or administrative override
+ */
+function checkOwnershipOrRoles(ownerId, allowedRoles = ['Admin']) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const isOwner = ownerId && ownerId.toString() === req.user._id.toString();
+    const hasRole = allowedRoles.includes(req.user.role);
+
+    if (!isOwner && !hasRole) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. You do not have authorization to manage this resource.'
+      });
+    }
+
+    next();
+  };
+}
 
 module.exports = {
-  protect,
-  requireBloodGroup,
-  requireRole
+  authenticate,
+  requireRole,
+  checkOwnershipOrRoles
 };
