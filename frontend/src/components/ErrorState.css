@@ -1,0 +1,34 @@
+.error-state-card {
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem 2rem;
+  text-align: center;
+  margin: 2rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.error-icon-wrapper {
+  color: var(--danger);
+  margin-bottom: 1rem;
+}
+
+.error-title {
+  color: var(--danger-text);
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
+}
+
+.error-message-text {
+  color: var(--danger-text);
+  opacity: 0.9;
+  max-width: 500px;
+  margin-bottom: 1.25rem;
+  font-size: 0.925rem;
+}
+
+.error-retry-btn {
+  margin-top: 0.5rem;
+}

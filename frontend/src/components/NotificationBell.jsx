@@ -1,108 +1,118 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bell, Check, AlertCircle, Clock, Trash2, X } from 'lucide-react';
-import { useNotifications } from '../context/NotificationContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { Bell, CheckCircle, AlertTriangle, Info } from 'lucide-react';
+import { api } from '../app/api';
+import { useAuth } from '../context/AuthContext';
 import './NotificationBell.css';
 
 export default function NotificationBell() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification, clearNotifications } = useNotifications();
+  const { isAuthenticated } = useAuth();
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const containerRef = useRef(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    if (isAuthenticated) {
+      loadNotifications();
+    } else {
+      setNotifications([]);
+      setUnreadCount(0);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
       }
     };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen]);
+
+  const loadNotifications = async () => {
+    try {
+      const res = await api.getNotifications();
+      if (res.success) {
+        setNotifications(res.data || []);
+        setUnreadCount(res.unreadCount || 0);
+      }
+    } catch {
+      // Ignore background notification fetch errors
+    }
+  };
+
+  const handleMarkRead = async (id) => {
+    try {
+      await api.markNotificationRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === id ? { ...n, read: true } : n))
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch {
+      // Ignore error
+    }
+  };
+
+  if (!isAuthenticated) return null;
 
   return (
-    <div className="notification-bell-container" ref={dropdownRef}>
+    <div className="notification-bell-container" ref={containerRef}>
       <button
-        className="bell-button"
-        onClick={() => setIsOpen(!isOpen)}
-        title="Urgent Blood Alerts"
+        type="button"
+        className="notification-bell-btn"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
       >
-        <Bell size={20} />
-        {unreadCount > 0 && (
-          <span className="bell-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
-        )}
+        <Bell size={20} aria-hidden="true" />
+        {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
       </button>
 
       {isOpen && (
-        <div className="notification-dropdown glass-panel">
-          <div className="dropdown-header">
-            <div className="dropdown-title">
-              <AlertCircle size={18} className="text-danger" />
-              <span>Urgent Alerts ({notifications.length})</span>
-            </div>
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
-              {unreadCount > 0 && (
-                <button className="mark-all-btn" onClick={markAllAsRead} title="Mark all as read">
-                  <Check size={13} /> Read all
-                </button>
-              )}
-              {notifications.length > 0 && (
-                <button
-                  className="mark-all-btn"
-                  onClick={clearNotifications}
-                  style={{ color: '#DC2626' }}
-                  title="Clear all notifications"
-                >
-                  <Trash2 size={13} /> Clear
-                </button>
-              )}
-            </div>
+        <div className="notification-popover" role="region" aria-label="Recent notifications">
+          <div className="notification-header">
+            <h4>Notifications</h4>
+            <span className="unread-text">{unreadCount} unread</span>
           </div>
 
-          <div className="dropdown-body">
+          <div className="notification-list">
             {notifications.length === 0 ? (
-              <div className="empty-notifications">
-                <Clock size={24} />
-                <p>No urgent blood request alerts yet.</p>
-              </div>
+              <div className="notification-empty">No notifications yet</div>
             ) : (
               notifications.map((n) => (
-                <div
+                <button
                   key={n._id}
-                  className={`notification-item ${!n.read ? 'unread' : ''}`}
-                  onClick={() => markAsRead(n._id)}
-                  style={{ position: 'relative' }}
+                  type="button"
+                  className={`notification-item ${n.read ? 'read' : 'unread'}`}
+                  onClick={() => !n.read && handleMarkRead(n._id)}
                 >
-                  <div className="item-header">
-                    <span className={`urgency-pill ${n.urgency ? n.urgency.toLowerCase() : 'urgent'}`}>
-                      {n.urgency || 'URGENT'}
-                    </span>
-                    <span className="item-time">
-                      {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
+                  <div className="notification-icon" aria-hidden="true">
+                    {n.type === 'CRITICAL_REQUEST' ? (
+                      <AlertTriangle size={16} color="var(--status-critical)" />
+                    ) : n.type === 'STATUS_UPDATE' ? (
+                      <CheckCircle size={16} color="var(--status-success)" />
+                    ) : (
+                      <Info size={16} color="var(--status-info)" />
+                    )}
                   </div>
-                  <p className="item-message">{n.message}</p>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteNotification(n._id);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      bottom: '8px',
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--text-muted)',
-                      cursor: 'pointer',
-                      padding: '2px'
-                    }}
-                    title="Delete notification"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
+                  <div className="notification-content">
+                    <div className="notification-title">{n.title}</div>
+                    <div className="notification-message">{n.message}</div>
+                    <div className="notification-time">
+                      {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  </div>
+                </button>
               ))
             )}
           </div>

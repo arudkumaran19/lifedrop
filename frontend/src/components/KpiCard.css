@@ -1,0 +1,121 @@
+.kpi-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.kpi-card.clickable {
+  cursor: pointer;
+}
+
+.kpi-card.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-dark);
+}
+
+.kpi-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.kpi-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-icon-wrapper {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kpi-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.kpi-value {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.kpi-badge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-full);
+  line-height: 1;
+}
+
+.kpi-subtitle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin: 0.25rem 0 0;
+  line-height: 1.4;
+}
+
+/* Variant Accents */
+.kpi-primary .kpi-icon-wrapper {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+}
+.kpi-primary .kpi-value {
+  color: var(--color-primary);
+}
+
+.kpi-success .kpi-icon-wrapper {
+  background-color: var(--success-bg);
+  color: var(--success);
+}
+.kpi-success .kpi-value {
+  color: var(--success-text);
+}
+
+.kpi-warning .kpi-icon-wrapper {
+  background-color: var(--warning-bg);
+  color: var(--warning);
+}
+.kpi-warning .kpi-value {
+  color: var(--warning-text);
+}
+
+.kpi-danger .kpi-icon-wrapper {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+}
+.kpi-danger .kpi-value {
+  color: var(--danger-text);
+}
+
+.kpi-info .kpi-icon-wrapper {
+  background-color: var(--info-bg);
+  color: var(--info);
+}
+.kpi-info .kpi-value {
+  color: var(--info-text);
+}
+
+.kpi-default .kpi-icon-wrapper {
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+}

@@ -1,148 +1,113 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { api } from '../app/api';
 
 const AuthContext = createContext();
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const TOKEN_KEY = 'lifedrop_token';
+const USER_KEY = 'lifedrop_authenticated_user_profile';
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('lifedrop_token') || null);
-  const [loading, setLoading] = useState(true);
-
-  const isProfileComplete = Boolean(user && user.bloodGroup && user.bloodGroup.trim() !== '');
-
-  // Helper for authenticated fetch
-  const authFetch = async (url, options = {}) => {
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    };
-
-    const currentToken = token || localStorage.getItem('lifedrop_token');
-    if (currentToken) {
-      headers['Authorization'] = `Bearer ${currentToken}`;
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || null);
+  const [userProfile, setUserProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem(USER_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
     }
+  });
+  const [loading, setLoading] = useState(false);
 
-    const response = await fetch(`${API_BASE_URL}${url}`, {
-      ...options,
-      headers,
-      credentials: 'include'
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || 'An error occurred');
-    }
-    return data;
-  };
-
-  // Check auth state on mount
+  // Sync token header & verify session on mount
   useEffect(() => {
-    const checkAuth = async () => {
-      const storedToken = localStorage.getItem('lifedrop_token');
-      if (storedToken) {
-        try {
-          const data = await authFetch('/auth/me');
-          setUser(data.user);
-        } catch (error) {
-          console.error('Auth verification failed:', error.message);
-          localStorage.removeItem('lifedrop_token');
-          setToken(null);
-          setUser(null);
-        }
-      }
-      setLoading(false);
-    };
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  }, [token]);
 
-    checkAuth();
-  }, []);
+  useEffect(() => {
+    if (userProfile) {
+      localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
+    } else {
+      localStorage.removeItem(USER_KEY);
+    }
+  }, [userProfile]);
 
   const login = async (email, password) => {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ email, password })
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || 'Login failed');
-    }
-
-    localStorage.setItem('lifedrop_token', data.accessToken);
-    setToken(data.accessToken);
-    setUser(data.user);
-    return data.user;
-  };
-
-  const register = async (formData) => {
-    const response = await fetch(`${API_BASE_URL}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(formData)
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || 'Registration failed');
-    }
-
-    localStorage.setItem('lifedrop_token', data.accessToken);
-    setToken(data.accessToken);
-    setUser(data.user);
-    return data.user;
-  };
-
-  const logout = async () => {
+    setLoading(true);
     try {
-      await fetch(`${API_BASE_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-    } catch (e) {
-      console.error('Logout request error:', e);
+      const res = await api.login({ email, password });
+      if (res.token) localStorage.setItem(TOKEN_KEY, res.token);
+      if (res.user) localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+      setToken(res.token);
+      setUserProfile(res.user);
+      return res;
+    } finally {
+      setLoading(false);
     }
-    localStorage.removeItem('lifedrop_token');
-    setToken(null);
-    setUser(null);
   };
 
-  const updateProfile = async (profileData) => {
-    const data = await authFetch('/profile/me', {
-      method: 'PUT',
-      body: JSON.stringify(profileData)
-    });
+  const register = async (userData) => {
+    setLoading(true);
+    try {
+      const res = await api.register(userData);
+      if (res.token) localStorage.setItem(TOKEN_KEY, res.token);
+      if (res.user) localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+      setToken(res.token);
+      setUserProfile(res.user);
+      return res;
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    setUser(data.user);
-    return data.user;
+  const logout = () => {
+    if (token) {
+      api.logout().catch(() => {});
+    }
+    setToken(null);
+    setUserProfile(null);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  };
+
+  const demoLogin = async (role) => {
+    const demoCredentials = {
+      Donor: { email: 'donor.demo@example.com', password: 'demo123' },
+      Requester: { email: 'requester.demo@example.com', password: 'demo123' },
+      HospitalStaff: { email: 'hospital.demo@example.com', password: 'demo123' },
+      Admin: { email: 'admin.demo@example.com', password: 'demo123' }
+    };
+
+    const creds = demoCredentials[role];
+    if (creds) {
+      return await login(creds.email, creds.password);
+    }
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        loading,
-        isAuthenticated: Boolean(user),
-        isProfileComplete,
-        login,
-        register,
-        logout,
-        updateProfile,
-        authFetch
-      }}
-    >
+    <AuthContext.Provider value={{
+      token,
+      userProfile,
+      loading,
+      login,
+      register,
+      logout,
+      demoLogin,
+      isAuthenticated: !!token && !!userProfile,
+      role: userProfile?.role || 'Guest'
+    }}>
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = () => {
+export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-};
+}

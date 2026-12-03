@@ -7,36 +7,41 @@ export default function FormField({
   type = 'text',
   value,
   onChange,
+  onBlur,
   error,
   placeholder,
-  options,
   required = false,
-  helperText
+  helperText,
+  disabled = false,
+  className = '',
+  rows,
+  ...props
 }) {
-  const isSelect = type === 'select';
+  const isTextArea = type === 'textarea';
 
   return (
-    <div className={`form-group ${error ? 'has-error' : ''}`}>
-      <label htmlFor={name} className="form-label">
-        {label} {required && <span className="required-star">*</span>}
-      </label>
+    <div className={`form-group ${error ? 'has-error' : ''} ${className}`}>
+      {label && (
+        <label htmlFor={name} className="form-label">
+          {label} {required && <span className="required-star">*</span>}
+        </label>
+      )}
 
-      {isSelect ? (
-        <select
+      {isTextArea ? (
+        <textarea
           id={name}
           name={name}
           value={value}
           onChange={onChange}
-          className="form-control"
-        >
-          <option value="">-- Select {label} --</option>
-          {options &&
-            options.map((opt) => (
-              <option key={opt.value || opt} value={opt.value || opt}>
-                {opt.label || opt}
-              </option>
-            ))}
-        </select>
+          onBlur={onBlur}
+          placeholder={placeholder}
+          disabled={disabled}
+          rows={rows || 3}
+          className={`form-input form-textarea ${error ? 'error' : ''}`}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${name}-error` : helperText ? `${name}-helper` : undefined}
+          {...props}
+        />
       ) : (
         <input
           id={name}
@@ -44,13 +49,26 @@ export default function FormField({
           type={type}
           value={value}
           onChange={onChange}
+          onBlur={onBlur}
           placeholder={placeholder}
-          className="form-control"
+          disabled={disabled}
+          className={`form-input ${error ? 'error' : ''}`}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${name}-error` : helperText ? `${name}-helper` : undefined}
+          {...props}
         />
       )}
 
-      {helperText && !error && <small className="form-helper">{helperText}</small>}
-      {error && <div className="form-error-msg">{error}</div>}
+      {helperText && !error && (
+        <span id={`${name}-helper`} className="help-text">
+          {helperText}
+        </span>
+      )}
+      {error && (
+        <span id={`${name}-error`} className="error-message" role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

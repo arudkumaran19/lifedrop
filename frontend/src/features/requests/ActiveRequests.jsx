@@ -1,31 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, SRI_LANKAN_DISTRICTS, BLOOD_TYPES } from '../../app/api';
+import { useAuth } from '../../context/AuthContext';
 import RequestCard from '../../components/RequestCard';
-import { Activity, RefreshCw, AlertCircle, X, Edit3, Trash2, CheckCircle } from 'lucide-react';
-import FormField from '../../components/FormField';
+import PageHeader from '../../components/PageHeader';
+import SelectField from '../../components/SelectField';
+import StatusBadge from '../../components/StatusBadge';
+import Drawer from '../../components/Drawer';
+import LoadingState from '../../components/LoadingState';
+import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
 import Button from '../../components/Button';
+import {
+  Activity,
+  Plus,
+  AlertCircle,
+  Clock,
+  Building2,
+  MapPin,
+  Droplets,
+  Phone,
+  ShieldCheck,
+  Search,
+  RotateCcw
+} from 'lucide-react';
 import './requests.css';
 
 export default function ActiveRequests() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
   const [requests, setRequests] = useState([]);
+  const [selectedUrgency, setSelectedUrgency] = useState('All');
+  const [selectedDistrict, setSelectedDistrict] = useState('All');
+  const [selectedBloodType, setSelectedBloodType] = useState('All');
+  const [drawerRequest, setDrawerRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [successMsg, setSuccessMsg] = useState(null);
-
-  // Modal State
-  const [editingRequest, setEditingRequest] = useState(null);
-  const [deletingRequestId, setDeletingRequestId] = useState(null);
-  const [editFormData, setEditFormData] = useState({});
-  const [actionLoading, setActionLoading] = useState(false);
 
   const fetchActiveRequests = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.getActiveRequests();
+      const response = await api.getActiveRequests('Active');
       setRequests(response.data || []);
     } catch (err) {
-      setError('Failed to fetch active requests. Please ensure backend is connected.');
+      setError(err.message || 'Unable to connect to LifeDrop request server.');
     } finally {
       setLoading(false);
     }
@@ -35,106 +55,154 @@ export default function ActiveRequests() {
     fetchActiveRequests();
   }, []);
 
-  const handleOpenEdit = (request) => {
-    setEditingRequest(request);
-    setEditFormData({
-      patientHospital: request.patientHospital || request.hospital || '',
-      bloodType: request.bloodType || request.bloodGroupNeeded || 'A+',
-      unitsNeeded: request.unitsNeeded || 1,
-      urgency: request.urgency || 'Normal',
-      district: request.district || request.city || 'Colombo',
-      status: request.status || 'open'
+  const urgencyCounts = useMemo(() => {
+    const counts = { All: requests.length, Critical: 0, Urgent: 0, Standard: 0 };
+    requests.forEach((r) => {
+      if (r.urgency === 'Critical') counts.Critical += 1;
+      else if (r.urgency === 'Urgent') counts.Urgent += 1;
+      else counts.Standard += 1;
     });
+    return counts;
+  }, [requests]);
+
+  const filteredRequests = useMemo(() => {
+    return requests.filter((r) => {
+      if (selectedUrgency !== 'All' && r.urgency !== selectedUrgency) return false;
+      if (selectedDistrict !== 'All' && r.district !== selectedDistrict) return false;
+      if (selectedBloodType !== 'All' && r.bloodType !== selectedBloodType) return false;
+      return true;
+    });
+  }, [requests, selectedUrgency, selectedDistrict, selectedBloodType]);
+
+  const handleReset = () => {
+    setSelectedUrgency('All');
+    setSelectedDistrict('All');
+    setSelectedBloodType('All');
   };
 
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
-    setActionLoading(true);
-    setError(null);
-    try {
-      await api.updateRequest(editingRequest._id || editingRequest.id, editFormData);
-      setSuccessMsg('Blood request updated successfully!');
-      setEditingRequest(null);
-      fetchActiveRequests();
-      setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err) {
-      setError(err.message || 'Failed to update blood request');
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  const hasFilters =
+    selectedUrgency !== 'All' ||
+    selectedDistrict !== 'All' ||
+    selectedBloodType !== 'All';
 
-  const handleDeleteConfirm = async () => {
-    if (!deletingRequestId) return;
-    setActionLoading(true);
-    setError(null);
-    try {
-      await api.deleteRequest(deletingRequestId);
-      setSuccessMsg('Blood request deleted successfully!');
-      setDeletingRequestId(null);
-      fetchActiveRequests();
-      setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err) {
-      setError(err.message || 'Failed to delete blood request');
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  const districtOptions = [
+    { value: 'All', label: 'All Districts' },
+    ...SRI_LANKAN_DISTRICTS
+  ];
+
+  const bloodTypeOptions = [
+    { value: 'All', label: 'All Blood Groups' },
+    ...BLOOD_TYPES
+  ];
+
+  const tabs = [
+    { key: 'All', label: 'All Requests', icon: null },
+    { key: 'Critical', label: 'Critical', icon: <AlertCircle size={14} /> },
+    { key: 'Urgent', label: 'Urgent', icon: <Clock size={14} /> },
+    { key: 'Standard', label: 'Standard', icon: <Activity size={14} /> }
+  ];
 
   return (
     <div className="active-requests-page container section">
-      <div className="page-header">
-        <div className="header-title-group">
-          <h2><Activity className="title-icon" /> Active Patient Blood Requests</h2>
-          <p className="subtitle">
-            Urgent requests sorted by priority (Critical &gt; Urgent &gt; Normal) across Sri Lankan hospitals.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Home', path: '/' },
+          { label: 'Active Blood Requests' }
+        ]}
+        title="Active Blood Requests"
+        description="View active hospital and patient blood requirements prioritized by clinical urgency across Sri Lanka."
+        badge={<StatusBadge type="status" value="Active" size="sm" />}
+        actions={
+          <Link to="/request-blood">
+            <Button variant="primary" size="md">
+              <Plus size={16} /> Post Blood Request
+            </Button>
+          </Link>
+        }
+      />
 
-      {successMsg && (
-        <div className="alert-box alert-success">
-          <CheckCircle size={18} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-          {successMsg}
+      {/* Urgency Tabs + Secondary Filters */}
+      <section className="requests-toolbar" aria-label="Filter active blood requests">
+        <div className="urgency-tabs" role="tablist" aria-label="Filter by urgency">
+          {tabs.map((tab) => {
+            const isActive = selectedUrgency === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setSelectedUrgency(tab.key)}
+                className={`urgency-tab-btn tab-${tab.key.toLowerCase()} ${
+                  isActive ? 'active' : ''
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+                <span className="tab-count">{urgencyCounts[tab.key]}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
 
-      {error && (
-        <div className="alert-box alert-error">
-          <AlertCircle size={18} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-          {error}
+        <div className="requests-filter-selects">
+          <SelectField
+            label="Blood Group"
+            name="bloodType"
+            value={selectedBloodType}
+            onChange={(e) => setSelectedBloodType(e.target.value)}
+            options={bloodTypeOptions}
+            placeholder={null}
+          />
+          <SelectField
+            label="District"
+            name="district"
+            value={selectedDistrict}
+            onChange={(e) => setSelectedDistrict(e.target.value)}
+            options={districtOptions}
+            placeholder={null}
+          />
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={handleReset} className="reset-filters-btn">
+              <RotateCcw size={14} /> Reset
+            </Button>
+          )}
         </div>
-      )}
+      </section>
 
-      <div className="urgency-priority-legend">
-        <div className="legend-item"><span className="legend-dot critical-dot"></span> 🚨 Critical Priority</div>
-        <div className="legend-item"><span className="legend-dot urgent-dot"></span> ⚠️ Urgent Priority</div>
-        <div className="legend-item"><span className="legend-dot normal-dot"></span> ℹ️ Normal Priority</div>
-      </div>
-
-      {loading ? (
-        <div className="loading-state">
-          <RefreshCw className="spin-icon" size={32} />
-          <p>Loading active blood requests...</p>
-        </div>
+      {error ? (
+        <ErrorState
+          title="Request Network Notice"
+          message={error}
+          onRetry={fetchActiveRequests}
+        />
+      ) : loading ? (
+        <LoadingState message="Fetching active blood requests..." />
       ) : (
         <>
-          <div className="results-count">
-            Showing <strong>{requests.length}</strong> active patient request{requests.length !== 1 ? 's' : ''}
+          <div className="results-count-bar">
+            <h2 className="sr-only">Active Blood Request Feed</h2>
+            <span className="results-count-text">
+              Showing <strong>{filteredRequests.length}</strong> active request
+              {filteredRequests.length !== 1 ? 's' : ''}
+            </span>
           </div>
 
-          {requests.length === 0 ? (
-            <div className="empty-state">
-              <p>No active blood requests posted at this time.</p>
-            </div>
+          {filteredRequests.length === 0 ? (
+            <EmptyState
+              title="No Active Blood Requests"
+              message="No active requests match the selected urgency, blood group, or district filters."
+              actionText={hasFilters ? 'Reset Filters' : 'Post a Blood Request'}
+              onAction={hasFilters ? handleReset : () => navigate('/request-blood')}
+            />
           ) : (
-            <div className="requests-grid grid-2">
-              {requests.map((request) => (
+            <div className="requests-grid">
+              {filteredRequests.map((request) => (
                 <RequestCard
-                  key={request._id || request.id || Math.random()}
+                  key={request._id || request.patientHospital + request.bloodType}
                   request={request}
-                  onEdit={handleOpenEdit}
-                  onDelete={(id) => setDeletingRequestId(id)}
+                  onStatusChange={fetchActiveRequests}
+                  onViewDetails={setDrawerRequest}
                 />
               ))}
             </div>
@@ -142,115 +210,106 @@ export default function ActiveRequests() {
         </>
       )}
 
-      {/* Edit Request Modal */}
-      {editingRequest && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h3 className="modal-title"><Edit3 size={18} /> Edit Blood Request</h3>
-              <button className="modal-close-btn" onClick={() => setEditingRequest(null)}>&times;</button>
-            </div>
-            <form onSubmit={handleEditSubmit}>
-              <FormField
-                label="Hospital / Medical Facility"
-                value={editFormData.patientHospital}
-                onChange={(e) => setEditFormData({ ...editFormData, patientHospital: e.target.value })}
-                required
-              />
-
-              <FormField label="Blood Type">
-                <select
-                  value={editFormData.bloodType}
-                  onChange={(e) => setEditFormData({ ...editFormData, bloodType: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}
-                >
-                  {BLOOD_TYPES.map((bt) => (
-                    <option key={bt} value={bt}>{bt}</option>
-                  ))}
-                </select>
-              </FormField>
-
-              <FormField
-                label="Units Needed"
-                type="number"
-                min="1"
-                max="10"
-                value={editFormData.unitsNeeded}
-                onChange={(e) => setEditFormData({ ...editFormData, unitsNeeded: parseInt(e.target.value) || 1 })}
-              />
-
-              <FormField label="Urgency Level">
-                <select
-                  value={editFormData.urgency}
-                  onChange={(e) => setEditFormData({ ...editFormData, urgency: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}
-                >
-                  <option value="Normal">Normal</option>
-                  <option value="Urgent">Urgent</option>
-                  <option value="Critical">Critical</option>
-                </select>
-              </FormField>
-
-              <FormField label="District">
-                <select
-                  value={editFormData.district}
-                  onChange={(e) => setEditFormData({ ...editFormData, district: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}
-                >
-                  {SRI_LANKAN_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-              </FormField>
-
-              <FormField label="Status">
-                <select
-                  value={editFormData.status}
-                  onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}
-                >
-                  <option value="open">Open</option>
-                  <option value="fulfilled">Fulfilled</option>
-                  <option value="expired">Expired</option>
-                </select>
-              </FormField>
-
-              <div className="modal-actions">
-                <Button type="button" variant="outline" onClick={() => setEditingRequest(null)}>Cancel</Button>
-                <Button type="submit" disabled={actionLoading}>
-                  {actionLoading ? 'Saving...' : 'Save Changes'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {deletingRequestId && (
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ textAlign: 'center' }}>
-            <div style={{ color: '#D62828', marginBottom: '1rem' }}>
-              <Trash2 size={42} />
-            </div>
-            <h3>Delete Blood Request?</h3>
-            <p style={{ color: 'var(--text-muted)', margin: '0.75rem 0 1.5rem' }}>
-              Are you sure you want to delete this blood request? This action cannot be undone.
-            </p>
-            <div className="modal-actions" style={{ justifyContent: 'center' }}>
-              <Button type="button" variant="outline" onClick={() => setDeletingRequestId(null)}>Cancel</Button>
-              <Button
-                type="button"
-                style={{ backgroundColor: '#D62828', color: '#fff' }}
-                disabled={actionLoading}
-                onClick={handleDeleteConfirm}
-              >
-                {actionLoading ? 'Deleting...' : 'Yes, Delete Request'}
+      {/* Request Details Slide-Out Drawer */}
+      <Drawer
+        isOpen={Boolean(drawerRequest)}
+        onClose={() => setDrawerRequest(null)}
+        title={drawerRequest ? drawerRequest.patientHospital : ''}
+        subtitle={
+          drawerRequest
+            ? `Request #${String(drawerRequest._id || '').slice(-6).toUpperCase()} · ${drawerRequest.requestType || 'Blood Coordination Request'}`
+            : ''
+        }
+        actions={
+          drawerRequest && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setDrawerRequest(null)}>
+                Close
               </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  const bt = encodeURIComponent(drawerRequest.bloodType);
+                  const dist = encodeURIComponent(drawerRequest.district);
+                  setDrawerRequest(null);
+                  navigate(`/browse-donors?bloodType=${bt}&district=${dist}`);
+                }}
+              >
+                <Search size={14} /> Browse Matching Donors
+              </Button>
+            </>
+          )
+        }
+      >
+        {drawerRequest && (
+          <div className="request-drawer-content">
+            <div className="drawer-badges-row">
+              <StatusBadge type="urgency" value={drawerRequest.urgency || 'Standard'} size="md" />
+              <StatusBadge type="status" value={drawerRequest.status || 'Active'} size="md" />
+            </div>
+
+            <div className="drawer-summary-grid">
+              <div className="drawer-info-box">
+                <span className="drawer-info-label">Blood Group</span>
+                <span className="drawer-info-value blood-highlight">{drawerRequest.bloodType}</span>
+              </div>
+              <div className="drawer-info-box">
+                <span className="drawer-info-label">Units Required</span>
+                <span className="drawer-info-value">
+                  <Droplets size={15} /> {drawerRequest.unitsRequired || 1} Unit(s)
+                </span>
+              </div>
+              <div className="drawer-info-box">
+                <span className="drawer-info-label">District</span>
+                <span className="drawer-info-value">
+                  <MapPin size={15} /> {drawerRequest.district}
+                </span>
+              </div>
+              <div className="drawer-info-box">
+                <span className="drawer-info-label">Facility / Patient</span>
+                <span className="drawer-info-value">
+                  <Building2 size={15} /> {drawerRequest.patientHospital}
+                </span>
+              </div>
+            </div>
+
+            <div className="drawer-section">
+              <h4>Coordination Contact</h4>
+              <p className="drawer-contact-line">
+                <strong>Contact Person:</strong>{' '}
+                {drawerRequest.contactPerson || 'Hospital Blood Bank Desk'} (
+                {drawerRequest.requesterRole || 'Requester'})
+              </p>
+              {drawerRequest.contactPhone && (
+                <div className="drawer-phone-box">
+                  {isAuthenticated ? (
+                    <a href={`tel:${drawerRequest.contactPhone}`} className="drawer-phone-link">
+                      <Phone size={15} /> {drawerRequest.contactPhone}
+                    </a>
+                  ) : (
+                    <div className="drawer-phone-masked">
+                      <ShieldCheck size={16} />
+                      <div>
+                        <div>
+                          Phone Protected: <strong>{drawerRequest.contactPhone.slice(0, 3)} ••• ••••</strong>
+                        </div>
+                        <Link to="/login" className="drawer-signin-link">
+                          Sign in to view direct contact number →
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="drawer-clinical-note">
+              <strong>Clinical Coordination Notice:</strong> All blood donations and cross-matching are performed exclusively by qualified NBTS or hospital blood bank medical personnel.
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Drawer>
     </div>
   );
 }

@@ -1,91 +1,201 @@
-.donor-card {
-  background: var(--bg-card);
+.premium-donor-card {
+  background-color: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  padding: 1.5rem;
   box-shadow: var(--shadow-sm);
-  transition: all var(--transition-normal);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  justify-content: space-between;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-.donor-card:hover {
-  box-shadow: var(--shadow-md);
+.premium-donor-card:hover {
   transform: translateY(-2px);
-  border-color: var(--primary-light);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-dark);
 }
 
-.donor-card-header {
+.donor-card-top-row {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
-.blood-badge {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #D62828, #800020);
-  color: #FFFFFF;
-  font-family: var(--font-heading);
-  font-size: 1.25rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 10px rgba(214, 40, 40, 0.25);
-  flex-shrink: 0;
-}
-
-.donor-info {
-  flex-grow: 1;
-}
-
-.donor-name {
-  font-size: 1.1rem;
-  margin-bottom: 0.15rem;
-}
-
-.donor-meta {
+.donor-avatar-block {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.85rem;
+}
+
+.donor-avatar-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.donor-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.donor-name-text {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.registered-donor-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.725rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
-.meta-item {
+.donor-blood-group-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-light);
+  border: 1.5px solid var(--color-primary-border);
+  color: var(--color-primary);
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  flex-shrink: 0;
 }
 
-.donor-card-body {
+/* Specs Grid */
+.donor-specs-grid {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  border-top: 1px dashed var(--border-color);
-  padding-top: 0.85rem;
+  gap: 0.4rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 0.85rem;
 }
 
-.donor-detail {
+.donor-spec-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
-  color: var(--text-main);
-}
-
-.detail-icon {
+  font-size: 0.825rem;
   color: var(--text-muted);
 }
 
-.phone-link {
-  font-weight: 600;
-  color: var(--primary);
+.spec-icon {
+  flex-shrink: 0;
 }
 
-.card-eligibility-section {
-  margin-top: 0.35rem;
+.spec-text {
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+/* Eligibility Row */
+.donor-eligibility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.eligibility-info-trigger {
+  background: transparent;
+  border: none;
+  color: var(--text-light);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast);
+}
+
+.eligibility-info-trigger:hover {
+  color: var(--color-primary);
+}
+
+/* Bottom Actions */
+.donor-card-bottom {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.masked-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.masked-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.unmasked-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.unmasked-phone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.unmasked-phone-link:hover {
+  text-decoration: underline;
+}
+
+/* Modal Content Styles */
+.privacy-modal-content,
+.eligibility-modal-content {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-main);
+}
+
+.notice-box {
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  background-color: var(--bg-subtle);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
 }

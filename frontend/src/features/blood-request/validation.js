@@ -18,7 +18,7 @@ export function validateRequestForm(formData) {
   }
 
   // Urgency validation
-  const validUrgencies = ['Critical', 'Urgent', 'Normal'];
+  const validUrgencies = ['Critical', 'Urgent', 'Standard', 'Normal'];
   if (!formData.urgency) {
     errors.urgency = 'Please select urgency level.';
   } else if (!validUrgencies.includes(formData.urgency)) {

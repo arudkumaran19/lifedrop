@@ -1,0 +1,34 @@
+.select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.select-wrapper select.form-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-image: none !important;
+  padding-right: 2.25rem;
+  background-color: var(--bg-card);
+  cursor: pointer;
+}
+
+.select-wrapper select.form-select::-ms-expand {
+  display: none;
+}
+
+.select-chevron {
+  position: absolute;
+  right: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.select-wrapper select.form-select:focus + .select-chevron {
+  color: var(--color-primary);
+}

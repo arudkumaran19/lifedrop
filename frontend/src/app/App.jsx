@@ -1,30 +1,29 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
 import AppRoutes from './routes';
-import { AuthProvider } from '../context/AuthContext';
-import { NotificationProvider } from '../context/NotificationContext';
-import ToastAlert from '../components/ToastAlert';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 export default function App() {
   return (
-    <AuthProvider>
-      <NotificationProvider>
-        <div className="app-shell">
-          <Navbar />
-          <main className="main-content">
-            <AppRoutes />
-          </main>
-          <ToastAlert />
-          <footer className="footer section">
-            <div className="container text-center">
-              <p>© 2026 LifeDrop Platform. All rights reserved.</p>
-              <small style={{ color: 'var(--text-muted)' }}>
-                Voluntary Non-Profit Blood Donation Platform
-              </small>
-            </div>
-          </footer>
-        </div>
-      </NotificationProvider>
-    </AuthProvider>
+    <div className="app-shell">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+      <ScrollToTop />
+      <Navbar />
+      <main id="main-content" className="main-content" tabIndex={-1}>
+        <AppRoutes />
+      </main>
+      <Footer />
+    </div>
   );
 }

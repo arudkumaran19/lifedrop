@@ -1,89 +1,72 @@
 import React from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Home from '../pages/Home';
-import Login from '../pages/Login';
-import Register from '../pages/Register';
-import Profile from '../pages/Profile';
-import CompleteProfile from '../pages/CompleteProfile';
 import DonorRegistration from '../features/donor-registration/DonorRegistration';
 import BloodRequest from '../features/blood-request/BloodRequest';
 import DonorBrowse from '../features/donor-browse/DonorBrowse';
 import ActiveRequests from '../features/requests/ActiveRequests';
-import { useAuth } from '../context/AuthContext';
-
-// Protected Route Wrapper
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
-  const location = useLocation();
-
-  if (loading) {
-    return <div className="container text-center" style={{ padding: '60px' }}>Loading session...</div>;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  return children;
-};
-
-// Profile Completion Gate Wrapper
-const ProfileGate = ({ children }) => {
-  const { isAuthenticated, isProfileComplete, loading } = useAuth();
-
-  if (loading) return null;
-
-  if (isAuthenticated && !isProfileComplete) {
-    return <Navigate to="/complete-profile" replace />;
-  }
-
-  return children;
-};
+import Login from '../pages/Login';
+import Register from '../pages/Register';
+import DashboardRouter from '../pages/DashboardRouter';
+import AdminDashboard from '../pages/dashboards/AdminDashboard';
+import MyRequests from '../pages/MyRequests';
+import MyProfile from '../pages/MyProfile';
+import ProtectedRoute from '../components/ProtectedRoute';
+import Privacy from '../pages/Privacy';
+import MedicalDisclaimer from '../pages/MedicalDisclaimer';
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/register-donor" element={<DonorRegistration />} />
+      <Route path="/register" element={<DonorRegistration />} />
+      <Route path="/request-blood" element={<BloodRequest />} />
+      <Route path="/request" element={<BloodRequest />} />
+      <Route path="/browse-donors" element={<DonorBrowse />} />
+      <Route path="/browse" element={<DonorBrowse />} />
+      <Route path="/active-requests" element={<ActiveRequests />} />
+      <Route path="/requests" element={<ActiveRequests />} />
+
+      {/* Disclaimers & Policies */}
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/medical-disclaimer" element={<MedicalDisclaimer />} />
+
+      {/* Authentication */}
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/signup" element={<Register />} />
+
+      {/* Role-Aware Dashboards */}
       <Route
-        path="/complete-profile"
+        path="/dashboard"
         element={
           <ProtectedRoute>
-            <CompleteProfile />
+            <DashboardRouter />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/profile"
+        path="/admin"
         element={
-          <ProtectedRoute>
-            <Profile />
+          <ProtectedRoute allowedRoles={['Admin']}>
+            <AdminDashboard />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/request"
+        path="/my-requests"
         element={
-          <ProfileGate>
-            <BloodRequest />
-          </ProfileGate>
+          <ProtectedRoute>
+            <MyRequests />
+          </ProtectedRoute>
         }
       />
       <Route
-        path="/browse"
+        path="/my-profile"
         element={
-          <ProfileGate>
-            <DonorBrowse />
-          </ProfileGate>
-        }
-      />
-      <Route
-        path="/requests"
-        element={
-          <ProfileGate>
-            <ActiveRequests />
-          </ProfileGate>
+          <ProtectedRoute>
+            <MyProfile />
+          </ProtectedRoute>
         }
       />
     </Routes>

@@ -1,0 +1,158 @@
+:root {
+  /* Typography */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  
+  /* Brand Primary Colors (LifeDrop Crimson) */
+  --color-primary: #C8102E;
+  --color-primary-hover: #A60C24;
+  --color-primary-active: #88081C;
+  --color-primary-light: #FDF2F4;
+  --color-primary-light-hover: #FBE4E8;
+  --color-primary-border: #FCA5A5;
+
+  /* Secondary Brand Color (Deep Healthcare Navy) */
+  --color-navy: #0F172A;
+  --color-navy-light: #1E293B;
+  --color-navy-subtle: #334155;
+
+  /* Neutral Color Scale (Slate) */
+  --slate-200: #E2E8F0;
+  --slate-300: #CBD5E1;
+  --slate-400: #94A3B8;
+  --slate-800: #1E293B;
+  --slate-900: #0F172A;
+
+  --bg-app: #F8FAFC;
+  --bg-main: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-hover: #E2E8F0;
+  
+  --border-light: #F1F5F9;
+  --border-color: #E2E8F0;
+  --border-dark: #CBD5E1;
+
+  --text-main: #0F172A;
+  --text-heading: #1E293B;
+  --text-body: #334155;
+  --text-muted: #475569;
+  --text-light: #526071;
+  --text-inverse: #FFFFFF;
+
+  /* Semantic Status Colors (ICON + TEXT + COLOR - WCAG AA Verified) */
+  /* Critical - Emergency */
+  --color-critical: #B91C1C;
+  --color-critical-bg: #FEF2F2;
+  --color-critical-border: #FECACA;
+  --color-critical-text: #991B1B;
+  --status-critical: #B91C1C;
+  --status-critical-bg: #FEF2F2;
+  --status-critical-border: #FECACA;
+
+  /* Urgent - Timely */
+  --color-urgent: #B45309;
+  --color-urgent-bg: #FFFBEB;
+  --color-urgent-border: #FDE68A;
+  --color-urgent-text: #92400E;
+  --status-urgent: #B45309;
+  --status-urgent-bg: #FFFBEB;
+  --status-urgent-border: #FDE68A;
+
+  /* Standard - Elective / Scheduled */
+  --color-standard: #1D4ED8;
+  --color-standard-bg: #EFF6FF;
+  --color-standard-border: #BFDBFE;
+  --color-standard-text: #1E40AF;
+  --status-standard: #1D4ED8;
+  --status-standard-bg: #EFF6FF;
+  --status-standard-border: #BFDBFE;
+
+  /* Success - Active / Fulfilled / Eligible */
+  --success: #15803D;
+  --success-bg: #F0FDF4;
+  --success-border: #BBF7D0;
+  --success-text: #166534;
+  --status-success: #15803D;
+  --status-success-bg: #F0FDF4;
+  --status-success-border: #BBF7D0;
+
+  /* Warning */
+  --warning: #B45309;
+  --warning-bg: #FFFBEB;
+  --warning-border: #FDE68A;
+  --warning-text: #92400E;
+  --status-warning: #B45309;
+
+  /* Danger / Error */
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --danger-border: #FECACA;
+  --danger-text: #991B1B;
+
+  /* Info */
+  --info: #1D4ED8;
+  --info-bg: #EFF6FF;
+  --info-border: #BFDBFE;
+  --info-text: #1E40AF;
+  --status-info: #0369A1;
+  --status-info-bg: #F0F9FF;
+  --status-info-border: #BAE6FD;
+
+  /* Functional Eligibility Badges */
+  --badge-eligible-bg: #DCFCE7;
+  --badge-eligible-border: #86EFAC;
+  --badge-eligible-text: #166534;
+  --badge-ineligible-bg: #FEE2E2;
+  --badge-ineligible-border: #FCA5A5;
+  --badge-ineligible-text: #991B1B;
+
+  /* Spacing Scale (4, 8, 12, 16, 20, 24, 32, 40, 48, 64px) */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 40px;
+  --space-4xl: 48px;
+  --space-5xl: 64px;
+
+  /* Layout & Spacing */
+  --container-max-width: 1240px;
+  --header-height: 72px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 72px;
+
+  /* Shadows & Subtle Elevation */
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+  --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+
+  /* Border Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Transitions & Easing Curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-normal: 250ms var(--ease-out);
+  --transition-slow: 350ms var(--ease-out);
+}

@@ -1,0 +1,64 @@
+.blood-group-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.blood-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+  outline: none;
+  min-height: 42px;
+}
+
+.blood-chip:hover:not(:disabled) {
+  border-color: var(--color-primary-border);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.blood-chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.blood-chip.selected {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(200, 16, 46, 0.28);
+}
+
+.blood-chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.blood-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chip-droplet {
+  flex-shrink: 0;
+}
+
+.chip-label {
+  line-height: 1;
+}

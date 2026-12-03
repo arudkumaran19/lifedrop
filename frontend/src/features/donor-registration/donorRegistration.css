@@ -1,51 +1,142 @@
-.form-card-container {
-  max-width: 680px;
-  margin: 0 auto;
-  background: var(--bg-card);
+.donor-reg-flow-page {
+  padding-bottom: 4rem;
+}
+
+.donor-reg-layout-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.donor-form-card {
+  background-color: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 2.5rem;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+  padding: 2.25rem;
+  box-shadow: var(--shadow-sm);
 }
 
-.form-header {
-  text-align: center;
-  margin-bottom: 2rem;
+.prescreen-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background-color: var(--bg-app);
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
 }
 
-.icon-badge {
-  width: 56px;
-  height: 56px;
-  background-color: var(--primary-light);
-  border-radius: 50%;
+.prescreen-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.prescreen-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+/* Indicative Eligibility Preview Card */
+.eligibility-preview-card {
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid transparent;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.preview-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin: 0 auto 1rem;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
 }
 
-.badge-icon {
-  color: var(--primary);
+.preview-eligible {
+  background-color: #F0FDF4;
+  border-color: #BBF7D0;
+  color: #166534;
 }
 
-.form-subtitle {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  margin-top: 0.5rem;
+.preview-eligible strong {
+  color: #15803D;
 }
 
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+.preview-ineligible {
+  background-color: #FFFBEB;
+  border-color: #FDE68A;
+  color: #92400E;
 }
 
-.form-actions {
-  margin-top: 2rem;
+.preview-ineligible strong {
+  color: #B45309;
+}
+
+.donor-privacy-box {
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 0.85rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-bottom: 1.75rem;
 }
 
-.form-actions button {
-  width: 100%;
+.donor-privacy-box > div {
+  max-width: 65ch;
+}
+
+/* Sidebar Info */
+.donor-sidebar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sidebar-impact-text {
+  font-size: 0.825rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+.sidebar-stat-box {
+  background-color: var(--color-primary-light);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1rem;
+  text-align: center;
+}
+
+.stat-box-num {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-box-lbl {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 900px) {
+  .donor-reg-layout-grid {
+    grid-template-columns: 1fr;
+  }
 }
